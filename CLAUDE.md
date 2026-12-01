@@ -16,10 +16,10 @@ go vet ./... && gofmt -l .               # lint
 Single `main` package; Cobra for the CLI, `modernc.org/sqlite` (pure Go, keep `CGO_ENABLED=0` working).
 
 - `main.go`: Cobra commands `update`, `list`, `show`, `version`, and the persistent `--db` flag (default `$SFTP_USAGE_DB`, else `/var/lib/sftp-usage/sftp-usage.db`).
-- `journal.go`: runs `journalctl -o json --after-cursor=...` filtered to the `sshd`, `sshd-session` and `sshd-auth` identifiers (OpenSSH 9.8 and 10.0 split sshd into those), decodes entries (MESSAGE may be a byte array when not UTF-8), and `parseMessage` recognizes "Accepted <method> for ..." and "Starting session: ... 'internal-sftp...' for ...".
+- `journal.go`: runs `journalctl -o json --after-cursor=...` (options must exist in systemd 219 for EL7; `TestJournalctlArgs` pins them) filtered to the `sshd`, `sshd-session` and `sshd-auth` identifiers (OpenSSH 9.8 and 10.0 split sshd into those), decodes entries (MESSAGE may be a byte array when not UTF-8), and `parseMessage` recognizes "Accepted <method> for ..." and "Starting session: ... 'internal-sftp...' for ...".
 - `store.go`: schema (`users`, `user_ips`, `pending_auth`, `state`; times in Unix microseconds; `PRAGMA user_version` for migrations) and `update`, which applies a whole journal read plus the new cursor in one transaction.
 - `report.go`: table, CSV and single-user output.
-- `contrib/systemd/`: oneshot service (root, `StateDirectory=sftp-usage` creates the default folder) and an hourly timer. Keep `ExecStart` and the default database path in step with the README.
+- `contrib/systemd/`: oneshot service (root; `update` creates the default folder itself) and an hourly timer. Directives must work with systemd 219 (EL7): no `StateDirectory=` or `ProtectSystem=strict`. Keep `ExecStart` and the default database path in step with the README.
 
 Things that aren't obvious from a quick read:
 

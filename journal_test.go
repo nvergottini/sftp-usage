@@ -41,3 +41,21 @@ func TestEntryMessageBytes(t *testing.T) {
 		t.Errorf("message() = %q", got)
 	}
 }
+
+// TestJournalctlArgs pins the journalctl command line. Every option must
+// exist in systemd 219, the version on EL7.
+func TestJournalctlArgs(t *testing.T) {
+	ids := []string{"SYSLOG_IDENTIFIER=sshd", "SYSLOG_IDENTIFIER=sshd-session", "SYSLOG_IDENTIFIER=sshd-auth"}
+	tests := []struct {
+		cursor string
+		want   []string
+	}{
+		{"", append([]string{"--output=json", "--no-pager", "--quiet"}, ids...)},
+		{"s=abc;i=1", append([]string{"--output=json", "--no-pager", "--quiet", "--after-cursor=s=abc;i=1"}, ids...)},
+	}
+	for _, tt := range tests {
+		if got := journalctlArgs(tt.cursor); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("journalctlArgs(%q) = %q, want %q", tt.cursor, got, tt.want)
+		}
+	}
+}

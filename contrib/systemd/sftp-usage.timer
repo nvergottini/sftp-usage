@@ -2,10 +2,11 @@
 Description=Record SFTP logins every hour
 Documentation=https://github.com/nvergottini/sftp-usage
 
+# Every setting here must work with systemd 219 (EL7), which rules out
+# RandomizedDelaySec= (229).
 [Timer]
 OnCalendar=hourly
 Persistent=true
-RandomizedDelaySec=5min
 
 [Install]
 WantedBy=timers.target

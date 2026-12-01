@@ -108,18 +108,25 @@ func parseMessage(msg string) any {
 	return nil
 }
 
-// readJournal runs journalctl for sshd's entries after cursor (all entries if
-// cursor is empty) and passes its JSON output to fn. journalctl's warnings,
-// such as missing permission to read the system journal, go to stderr.
-func readJournal(ctx context.Context, cursor string, fn func(io.Reader) error) error {
-	args := []string{"--output=json", "--no-pager", "--quiet", "--output-fields=MESSAGE"}
+// journalctlArgs returns the arguments for reading sshd's entries after
+// cursor. They must work with systemd 219 (EL7), so newer options such as
+// --output-fields (236) can't be used; unneeded fields are ignored instead.
+func journalctlArgs(cursor string) []string {
+	args := []string{"--output=json", "--no-pager", "--quiet"}
 	if cursor != "" {
 		args = append(args, "--after-cursor="+cursor)
 	}
 	for _, id := range sshdIdentifiers {
 		args = append(args, "SYSLOG_IDENTIFIER="+id)
 	}
-	cmd := exec.CommandContext(ctx, "journalctl", args...)
+	return args
+}
+
+// readJournal runs journalctl for sshd's entries after cursor (all entries if
+// cursor is empty) and passes its JSON output to fn. journalctl's warnings,
+// such as missing permission to read the system journal, go to stderr.
+func readJournal(ctx context.Context, cursor string, fn func(io.Reader) error) error {
+	cmd := exec.CommandContext(ctx, "journalctl", journalctlArgs(cursor)...)
 	cmd.Stderr = os.Stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {

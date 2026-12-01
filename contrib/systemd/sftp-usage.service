@@ -2,13 +2,13 @@
 Description=Record SFTP logins from the systemd journal
 Documentation=https://github.com/nvergottini/sftp-usage
 
+# Every setting here must work with systemd 219 (EL7). sftp-usage creates
+# /var/lib/sftp-usage itself, so StateDirectory= (235) isn't needed, and
+# ProtectSystem=full keeps /var writable where strict (232) would not.
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/sftp-usage update
-# Creates /var/lib/sftp-usage, the default database folder.
-StateDirectory=sftp-usage
-StateDirectoryMode=0750
-ProtectSystem=strict
+ProtectSystem=full
 ProtectHome=yes
 PrivateTmp=yes
 NoNewPrivileges=yes

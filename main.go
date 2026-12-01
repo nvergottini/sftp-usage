@@ -16,7 +16,7 @@ import (
 const (
 	dbName = "sftp-usage.db"
 	// defaultDBPath is where the database lives unless SFTP_USAGE_DB or --db
-	// says otherwise. The systemd unit's StateDirectory= creates its folder.
+	// says otherwise. update creates its folder.
 	defaultDBPath = "/var/lib/sftp-usage/" + dbName
 	dbEnv         = "SFTP_USAGE_DB"
 )
