@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/spf13/cobra"
 )
@@ -111,6 +112,7 @@ Reading the system journal needs root or membership in the systemd-journal
 func newListCmd(dbPath *string) *cobra.Command {
 	var sortBy, format string
 	var reverse bool
+	var inactive int
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List all users with their first and last logins",
@@ -118,6 +120,9 @@ func newListCmd(dbPath *string) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format != "table" && format != "csv" {
 				return fmt.Errorf("invalid format %q: use table or csv", format)
+			}
+			if inactive < 0 {
+				return fmt.Errorf("invalid --inactive %d: use a number of days above 0", inactive)
 			}
 			s, err := openStore(*dbPath, true)
 			if err != nil {
@@ -127,6 +132,9 @@ func newListCmd(dbPath *string) *cobra.Command {
 			us, err := s.users(cmd.Context())
 			if err != nil {
 				return err
+			}
+			if inactive > 0 {
+				us = inactiveUsers(us, time.Now(), inactive)
 			}
 			if err := sortUsers(us, sortBy, reverse); err != nil {
 				return err
@@ -140,6 +148,7 @@ func newListCmd(dbPath *string) *cobra.Command {
 	cmd.Flags().StringVarP(&sortBy, "sort", "s", "user", "sort by `field`: user, first or last (login)")
 	cmd.Flags().BoolVarP(&reverse, "reverse", "r", false, "reverse the sort order")
 	cmd.Flags().StringVarP(&format, "format", "f", "table", "output `format`: table or csv")
+	cmd.Flags().IntVarP(&inactive, "inactive", "i", 0, "show only users whose last login was more than `N` days ago")
 	return cmd
 }
 

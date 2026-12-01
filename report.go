@@ -36,6 +36,20 @@ func sortUsers(us []user, by string, reverse bool) error {
 	return nil
 }
 
+// inactiveUsers returns the users whose last login is more than days days
+// before now. Days are calendar days, so a DST change doesn't shift the
+// cutoff by an hour.
+func inactiveUsers(us []user, now time.Time, days int) []user {
+	cutoff := now.AddDate(0, 0, -days)
+	var out []user
+	for _, u := range us {
+		if u.LastLogin.Before(cutoff) {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
 var listHeader = []string{"USER", "FIRST LOGIN", "LAST LOGIN", "METHOD", "LAST IP"}
 
 func writeTable(w io.Writer, us []user) error {

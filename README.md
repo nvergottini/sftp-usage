@@ -39,6 +39,7 @@ sudo sftp-usage update              # read new journal entries
 sudo sftp-usage list                # table sorted by user
 sudo sftp-usage list --sort last -r # most recent login first; --sort user|first|last
 sudo sftp-usage list --format csv
+sudo sftp-usage list --inactive 90  # only users with no login in the last 90 days
 sudo sftp-usage show alice          # one user, with every source address
 sftp-usage version
 ```
