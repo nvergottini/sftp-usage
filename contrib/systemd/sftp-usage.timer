@@ -1,0 +1,11 @@
+[Unit]
+Description=Record SFTP logins every hour
+Documentation=https://github.com/nvergottini/sftp-usage
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,29 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```sh
+CGO_ENABLED=0 go build -o sftp-usage .   # build (binary is gitignored)
+go test ./...                            # no journal or sshd needed
+go vet ./... && gofmt -l .               # lint
+./sftp-usage --db ./sftp-usage.db update --input saved.json   # local run; the default path needs root
+```
+
+## Architecture
+
+Single `main` package; Cobra for the CLI, `modernc.org/sqlite` (pure Go, keep `CGO_ENABLED=0` working).
+
+- `main.go`: Cobra commands `update`, `list`, `show`, `version`, and the persistent `--db` flag (default `$SFTP_USAGE_DB`, else `/var/lib/sftp-usage/sftp-usage.db`).
+- `journal.go`: runs `journalctl -o json --after-cursor=...` filtered to the `sshd`, `sshd-session` and `sshd-auth` identifiers (OpenSSH 9.8 and 10.0 split sshd into those), decodes entries (MESSAGE may be a byte array when not UTF-8), and `parseMessage` recognizes "Accepted <method> for ..." and "Starting session: ... 'internal-sftp...' for ...".
+- `store.go`: schema (`users`, `user_ips`, `pending_auth`, `state`; times in Unix microseconds; `PRAGMA user_version` for migrations) and `update`, which applies a whole journal read plus the new cursor in one transaction.
+- `report.go`: table, CSV and single-user output.
+- `contrib/systemd/`: oneshot service (root, `StateDirectory=sftp-usage` creates the default folder) and an hourly timer. Keep `ExecStart` and the default database path in step with the README.
+
+Things that aren't obvious from a quick read:
+
+- The "Accepted" and "Starting session" lines come from different sshd processes, so they are linked by (user, IP, port), not PID. Accepted lines wait in `pending_auth`, which persists across updates (an update can end between the two lines) and is pruned an hour after the newest entry read. Pending rows are not deleted on match, so every session of a multiplexed connection gets the right method.
+- The login time is the Accepted line's time. A session with no Accepted line is recorded with method `unknown`.
+- Upserts use min/max so entries applied out of order (e.g. `--input`) never move first/last login the wrong way. `--input` never saves the cursor, because a cursor from another journal would be meaningless to the local one.
+- `update` creates the database folder (0750) if missing and the database with mode 0600 because it holds client addresses. `list`/`show` open it read-only and fail if it doesn't exist rather than creating it.
