@@ -58,10 +58,11 @@ var (
 	acceptedRE = regexp.MustCompile(`^Accepted (\S+) for (\S+) from (\S+) port (\d+)`)
 
 	// Logged at LogLevel VERBOSE when a session starts, e.g.
-	// "Starting session: forced-command (config) 'internal-sftp' for alice from 192.0.2.7 port 50122 id 0".
-	// The description is greedy so that " for " inside a quoted command does
-	// not end it early.
-	sessionRE = regexp.MustCompile(`^Starting session: (.*) for (\S+) from (\S+) port (\d+) id \d+$`)
+	// "Starting session: forced-command (config) 'internal-sftp' for alice from 192.0.2.7 port 50122 id 0 [postauth]".
+	// The post-authentication child's messages reach the journal through the
+	// monitor process, which appends " [postauth]". The description is greedy
+	// so that " for " inside a quoted command does not end it early.
+	sessionRE = regexp.MustCompile(`^Starting session: (.*) for (\S+) from (\S+) port (\d+) id \d+(?: \[postauth\])?$`)
 )
 
 // connKey identifies one SSH connection. The "Accepted" and "Starting

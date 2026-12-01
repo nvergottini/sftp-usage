@@ -271,3 +271,33 @@ func TestDBPathDefault(t *testing.T) {
 		t.Errorf("with %s: %q", dbEnv, got)
 	}
 }
+
+// TestUpdateRealSession replays a whole session as an OpenSSH server with
+// ForceCommand "internal-sftp -l INFO" logged it, [postauth] suffixes included.
+func TestUpdateRealSession(t *testing.T) {
+	s := newTestStore(t)
+	mustUpdate(t, s, journal(t, 0,
+		"Connection from 192.168.1.213 port 33971 on 192.168.1.10 port 22",
+		"Accepted password for testuser from 192.168.1.213 port 33971 ssh2",
+		"pam_unix(sshd:session): session opened for user testuser by (uid=0)",
+		"User child is on pid 378946",
+		`Changed root directory to "/srv/ftp/edi/testuser" [postauth]`,
+		"Starting session: forced-command (config) 'internal-sftp -l INFO' for testuser from 192.168.1.213 port 33971 id 0 [postauth]",
+		"session opened for local user testuser from [192.168.1.213] [postauth]",
+		`opendir "/outbox" [postauth]`,
+		`closedir "/outbox" [postauth]`,
+		"session closed for local user testuser from [192.168.1.213] [postauth]",
+		"Close session: user testuser from 192.168.1.213 port 33971 id 0 [postauth]",
+		"Received disconnect from 192.168.1.213 port 33971:11: The user disconnected the application [postauth]",
+		"Disconnected from user testuser 192.168.1.213 port 33971 [postauth]",
+		"pam_unix(sshd:session): session closed for user testuser",
+	), 1)
+	u, ips, ok, err := s.user(context.Background(), "testuser")
+	if err != nil || !ok {
+		t.Fatalf("user(testuser) = ok %v, err %v", ok, err)
+	}
+	if !u.FirstLogin.Equal(at(1)) || !u.LastLogin.Equal(at(1)) || u.LastMethod != "password" ||
+		u.LastIP != "192.168.1.213" || len(ips) != 1 {
+		t.Errorf("testuser = %+v, ips %+v", u, ips)
+	}
+}
