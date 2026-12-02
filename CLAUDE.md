@@ -19,6 +19,7 @@ Single `main` package; Cobra for the CLI, `modernc.org/sqlite` (pure Go, keep `C
 - `journal.go`: runs `journalctl -o json --after-cursor=...` (options must exist in systemd 219 for EL7; `TestJournalctlArgs` pins them) filtered to the `sshd`, `sshd-session` and `sshd-auth` identifiers (OpenSSH 9.8 and 10.0 split sshd into those), decodes entries (MESSAGE may be a byte array when not UTF-8), and `parseMessage` recognizes "Accepted <method> for ..." and "Starting session: ... 'internal-sftp...' for ...".
 - `store.go`: schema (`users`, `user_ips`, `pending_auth`, `state`; times in Unix microseconds; `PRAGMA user_version` for migrations) and `update`, which applies a whole journal read plus the new cursor in one transaction.
 - `report.go`: table, CSV and single-user output.
+- `.github/workflows/release.yml`: on a published release (or a manual run with a tag), runs gofmt/vet/tests, builds static linux/amd64 and linux/arm64 binaries with `-X main.version=$TAG`, and uploads `.tar.gz` archives (binary, README, `contrib/systemd/`) plus a checksums file with `gh release upload --clobber`.
 - `contrib/systemd/`: oneshot service (root; `update` creates the default folder itself) and an hourly timer. Directives must work with systemd 219 (EL7): no `StateDirectory=` or `ProtectSystem=strict`. Keep `ExecStart` and the default database path in step with the README.
 
 Things that aren't obvious from a quick read:

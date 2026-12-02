@@ -8,6 +8,21 @@ last login, and the last login from every address the user has used.
 It is pure Go (SQLite via `modernc.org/sqlite`), so it builds with
 `CGO_ENABLED=0`. It reads the journal by running `journalctl`.
 
+## Install
+
+Each [release](https://github.com/nvergottini/sftp-usage/releases) has
+`linux_amd64` and `linux_arm64` archives, which include this README and the
+systemd units, plus a SHA-256 checksums file. The binaries are static and run
+on EL7 and later.
+
+```sh
+tar -xzf sftp-usage_v1.0.0_linux_amd64.tar.gz
+cd sftp-usage_v1.0.0_linux_amd64
+```
+
+Then follow [Hourly updates with systemd](#hourly-updates-with-systemd) from
+that folder.
+
 ## sshd setup
 
 sshd must log at `VERBOSE` and run SFTP users with a forced `internal-sftp`

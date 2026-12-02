@@ -2,15 +2,16 @@ package main
 
 import "runtime/debug"
 
-// version is set at build time by the release workflow and Containerfile:
+// version is set at build time by the release workflow:
 //
 //	go build -ldflags "-X main.version=v1.2.3"
 var version = ""
 
-// versionString reports the version for -version. Without a version from the
-// build, it uses the one the Go toolchain recorded: the module version for
-// "go install ...@v1.2.3", or a pseudo-version with the git commit (and
-// "+dirty" for uncommitted changes) for a build from a checkout.
+// versionString reports the version for the version command. Without a
+// version from the build, it uses the one the Go toolchain recorded: the
+// module version for "go install ...@v1.2.3", or a pseudo-version with the
+// git commit (and "+dirty" for uncommitted changes) for a build from a
+// checkout.
 func versionString() string {
 	if version != "" {
 		return version
