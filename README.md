@@ -11,8 +11,9 @@ It is pure Go (SQLite via `modernc.org/sqlite`), so it builds with
 ## Install
 
 Each [release](https://github.com/nvergottini/sftp-usage/releases) has
-`linux_amd64` and `linux_arm64` archives, which include this README and the
-systemd units, plus a SHA-256 checksums file. The binaries are static and run
+`linux_amd64` and `linux_arm64` archives, which include this README, the
+systemd units, the license and the licenses of the software built into the
+binary (`THIRD_PARTY_NOTICES.txt`), plus a SHA-256 checksums file. The binaries are static and run
 on EL7 and later.
 
 ```sh
@@ -101,3 +102,7 @@ entries between them.
 CGO_ENABLED=0 go build -o sftp-usage .
 go test ./...
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

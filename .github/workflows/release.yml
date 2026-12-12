@@ -56,7 +56,8 @@ jobs:
           name="sftp-usage_${TAG}_${GOOS}_${GOARCH}"
           mkdir -p "dist/$name/contrib"
           go build -trimpath -ldflags="-s -w -X main.version=$TAG" -o "dist/$name/sftp-usage" .
-          cp README.md "dist/$name/"
+          cp LICENSE README.md "dist/$name/"
+          .github/third-party-notices.sh > "dist/$name/THIRD_PARTY_NOTICES.txt"
           cp -r contrib/systemd "dist/$name/contrib/"
           cd dist
           tar -czf "$name.tar.gz" "$name"
