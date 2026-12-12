@@ -1,5 +1,5 @@
-# Builds sftp-usage for Linux and attaches the archives to a GitHub release
-# when it is published. Re-run the workflow on an existing release to rebuild
+# Builds sftp-usage for Linux and attaches the archives and RPMs to a GitHub
+# release when it is published. Re-run the workflow on an existing release to rebuild
 # and replace its files.
 name: Release
 
@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      - name: Install nfpm
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 
       - name: Build
         env:
@@ -59,6 +61,8 @@ jobs:
           cp LICENSE README.md "dist/$name/"
           .github/third-party-notices.sh > "dist/$name/THIRD_PARTY_NOTICES.txt"
           cp -r contrib/systemd "dist/$name/contrib/"
+          PATH="$(go env GOPATH)/bin:$PATH" packaging/build-rpm.sh \
+            "dist/$name/sftp-usage" "dist/$name/THIRD_PARTY_NOTICES.txt" "$TAG" "$GOARCH" dist
           cd dist
           tar -czf "$name.tar.gz" "$name"
           rm -r "$name"

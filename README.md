@@ -10,15 +10,40 @@ It is pure Go (SQLite via `modernc.org/sqlite`), so it builds with
 
 ## Install
 
-Each [release](https://github.com/nvergottini/sftp-usage/releases) has
-`linux_amd64` and `linux_arm64` archives, which include this README, the
-systemd units, the license and the licenses of the software built into the
-binary (`THIRD_PARTY_NOTICES.txt`), plus a SHA-256 checksums file. The binaries are static and run
-on EL7 and later.
+Each [release](https://github.com/nvergottini/sftp-usage/releases) has RPMs
+and `.tar.gz` archives for x86_64 (amd64) and aarch64 (arm64), plus a SHA-256
+checksums file. The binaries are static and run on EL7 and later.
+
+### RPM (EL7 and later)
 
 ```sh
-tar -xzf sftp-usage_v1.0.0_linux_amd64.tar.gz
-cd sftp-usage_v1.0.0_linux_amd64
+sudo yum install ./sftp-usage-1.0.1-1.x86_64.rpm
+sudo systemctl enable sftp-usage.timer
+sudo systemctl start sftp-usage.timer
+```
+
+The RPM installs:
+
+| Path | Contents |
+| --- | --- |
+| `/usr/bin/sftp-usage` | the program |
+| `/usr/lib/systemd/system/sftp-usage.{service,timer}` | hourly `update` (the timer is not enabled automatically) |
+| `/usr/share/doc/sftp-usage/README.md` | this README |
+| `/usr/share/licenses/sftp-usage/` | `LICENSE` and `THIRD_PARTY_NOTICES.txt` |
+| `/var/lib/sftp-usage/` | the database folder |
+
+Removing the package stops and disables the timer but keeps the database.
+The packages are not signed.
+
+### Archive
+
+The archive holds the binary, this README, the systemd units, `LICENSE`, and
+the licenses of the software built into the binary
+(`THIRD_PARTY_NOTICES.txt`).
+
+```sh
+tar -xzf sftp-usage_v1.0.1_linux_amd64.tar.gz
+cd sftp-usage_v1.0.1_linux_amd64
 ```
 
 Then follow [Hourly updates with systemd](#hourly-updates-with-systemd) from
@@ -71,15 +96,19 @@ example, from another host) without changing that position.
 
 ## Hourly updates with systemd
 
-`contrib/systemd` has a service that runs `sftp-usage update` as root and a
+For an archive install, `contrib/systemd` has a service that runs `sftp-usage update` as root and a
 timer that starts it every hour (and after boot, if a run was missed):
 
 ```sh
 sudo install -m 0755 sftp-usage /usr/local/bin/
 sudo install -m 0644 contrib/systemd/sftp-usage.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now sftp-usage.timer
+sudo systemctl enable sftp-usage.timer
+sudo systemctl start sftp-usage.timer
 ```
+
+(`systemctl enable --now` does both in one command, but needs systemd 220 or
+later; EL7 has 219.)
 
 To check on it:
 
@@ -89,7 +118,8 @@ journalctl -u sftp-usage.service           # output of each run
 sudo systemctl start sftp-usage.service    # update now
 ```
 
-If the binary is not in `/usr/local/bin`, or you want a different schedule,
+If the binary is not in `/usr/local/bin` (the RPM's units already use
+`/usr/bin`), or you want a different schedule,
 override the units with `sudo systemctl edit sftp-usage.service` (set
 `ExecStart=` empty, then the new path) or `sudo systemctl edit
 sftp-usage.timer` (set `OnCalendar=` empty, then the new schedule).

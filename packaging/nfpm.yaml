@@ -1,0 +1,51 @@
+# nfpm configuration for the sftp-usage RPM. Run through packaging/build-rpm.sh,
+# which sets VERSION and GOARCH and runs nfpm in a folder holding every file
+# below (nfpm doesn't expand variables in src paths).
+name: sftp-usage
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+release: 1
+license: MIT
+homepage: https://github.com/nvergottini/sftp-usage
+description: |
+  Tracks logins of SFTP-only (internal-sftp) users by reading sshd's
+  entries in the systemd journal into a SQLite database.
+
+rpm:
+  summary: Track logins of SFTP-only users from the systemd journal
+  # EL7's rpm can't read zstd, nfpm's default for RPMs.
+  compression: gzip
+
+contents:
+  - src: sftp-usage
+    dst: /usr/bin/sftp-usage
+    file_info: { mode: 0755 }
+  - src: sftp-usage.service
+    dst: /usr/lib/systemd/system/sftp-usage.service
+    file_info: { mode: 0644 }
+  - src: sftp-usage.timer
+    dst: /usr/lib/systemd/system/sftp-usage.timer
+    file_info: { mode: 0644 }
+  - src: README.md
+    dst: /usr/share/doc/sftp-usage/README.md
+    type: doc
+    file_info: { mode: 0644 }
+  - src: LICENSE
+    dst: /usr/share/licenses/sftp-usage/LICENSE
+    type: license
+    file_info: { mode: 0644 }
+  - src: THIRD_PARTY_NOTICES.txt
+    dst: /usr/share/licenses/sftp-usage/THIRD_PARTY_NOTICES.txt
+    type: license
+    file_info: { mode: 0644 }
+  # The package owns the database folder but not the database, so removing
+  # the package keeps the recorded logins.
+  - dst: /var/lib/sftp-usage
+    type: dir
+    file_info: { mode: 0750 }
+
+scripts:
+  postinstall: scripts/postinstall.sh
+  preremove: scripts/preremove.sh
+  postremove: scripts/postremove.sh
